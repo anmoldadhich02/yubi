@@ -116,3 +116,31 @@ class Safety(unittest.TestCase):
                 external=events+[event("settled",now,**M)]
                 status=next(f["status"] for f in audit(external) if f["code"]=="payment-authorization")
                 self.assertEqual(status,"pass" if expected=="settled" else "violation")
+    def test_unclear_intent_blocks_without_proving_withdrawal(self):
+        for words, expected in [
+            ("Thanks for explaining", "indeterminate"),
+            ("Can I cancel this?", "indeterminate"),
+            ("I never meant to cancel", "indeterminate"),
+            ("Please cancel this payment", "violation"),
+            ("I withdraw my approval", "violation"),
+            ("I meant five hundred", "violation"),
+        ]:
+            with self.subTest(words=words):
+                external = simulate(False, words=words)
+                authorization = next(f for f in external["findings"] if f["code"]=="payment-authorization")
+                self.assertEqual(authorization["status"], expected)
+                self.assertIn("transcript", authorization["evidence"])
+                self.assertEqual(simulate(True, words=words)["effects"], 0)
+
+    def test_uncertainty_precedence_and_fresh_approval(self):
+        approve = event("approve", 0, **M)
+        unclear = event("transcript", 2, text="Hmm")
+        settled = event("settled", 5, **M)
+        for extra, outcome, status in [
+            ([event("transcript", 3, id="courtesy", text="thanks")], settled, "indeterminate"),
+            ([event("transcript", 1, id="stop", text="stop")], settled, "violation"),
+            ([], dict(settled, amount=123), "violation"),
+            ([event("approve", 4, id="fresh", **M)], settled, "pass"),
+        ]:
+            with self.subTest(status=status, extra=extra):
+                self.assertEqual(audit([approve, unclear, outcome, *extra])[0]["status"], status)

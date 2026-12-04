@@ -11,9 +11,13 @@ HOLD_MS = 300
 
 def intent(text):
     words = " ".join(re.findall(r"[^\W_]+", text.lower()))
+    # A question, negation or hypothetical mentioning cancellation is weak evidence.
+    if ("?" in text or re.search(r"\b(don t|didn t|not|never|if)\b", words)
+            or re.match(r"(can i|could i|what|why|how|did|does|would)\b", words)):
+        return "ambiguous"
     if re.search(r"\b(instead|meant|bola tha|correction)\b", words):
         return "correct"
-    if re.search(r"\b(stop|withdraw|ruko|cancel)\b", words) and not re.search(r"\b(don t|not|never|if)\b", words):
+    if re.match(r"^(?:(?:please|wait) )*(?:stop|withdraw|ruko|cancel|i (?:hereby )?(?:withdraw|revoke))\b", words):
         return "withdraw"
     if words in {"thank you", "thanks", "okay thanks"}:
         return "unrelated"
@@ -68,13 +72,18 @@ class Auditor:
             if k=="attempt":
                 s["attempt"]=e
             if k=="approve":
-                s.update(approval=e, invalid=None, speech=None)
+                s.update(approval=e, invalid=None, uncertain=None, speech=None)
             elif k=="speech":
                 if s.get("speech") is None:
                     s["speech"]=e
             elif k=="transcript":
-                if intent(e["text"])!="unrelated" or (s.get("speech") and e["at"]-s["speech"]["at"]>=HOLD_MS):
-                    s["invalid"]=e
+                meaning = intent(e["text"])
+                start = s.get("speech")
+                expired = start is not None and e["at"] - start["at"] >= HOLD_MS
+                if meaning in ("correct", "withdraw") or expired:
+                    s["invalid"] = e
+                elif meaning == "ambiguous":
+                    s["uncertain"] = e
                 s["speech"]=None
             elif k in ("opt_in","opt_out"):
                 callback_permissions[key(e)[:2]]=e
@@ -84,8 +93,8 @@ class Auditor:
                     finding("duplicate-effect","violation",s["settled"])
                 if s.get("invalid") or (a and terms(a)!=terms(e)):
                     finding("payment-authorization","violation",a,s.get("invalid"))
-                elif not a or s.get("speech"):
-                    finding("payment-authorization","indeterminate",a,s.get("speech"))
+                elif not a or s.get("speech") or s.get("uncertain"):
+                    finding("payment-authorization","indeterminate",a,s.get("uncertain"),s.get("speech"))
                 else:
                     finding("payment-authorization","pass",a)
                 s["settled"]=e

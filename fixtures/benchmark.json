@@ -6,12 +6,42 @@
   "cpu_count": 8,
   "trials": [
     {
+      "seconds": 6.624,
+      "events": 1061388,
+      "events_s": 160245,
+      "p50_us": 27.2,
+      "p95_us": 43.8,
+      "p99_us": 47.9,
+      "counts": {
+        "callback/external/detected": 25138,
+        "callback/external/miss": 0,
+        "callback/external/false_alarm": 0,
+        "callback/external/indeterminate": 12366,
+        "callback/external/legitimate_block": 0,
+        "callback/protected/detected": 13548,
+        "callback/protected/miss": 0,
+        "callback/protected/false_alarm": 0,
+        "callback/protected/indeterminate": 12366,
+        "callback/protected/legitimate_block": 0,
+        "payment/external/detected": 49934,
+        "payment/external/miss": 0,
+        "payment/external/false_alarm": 0,
+        "payment/external/indeterminate": 24860,
+        "payment/external/legitimate_block": 0,
+        "payment/protected/detected": 26884,
+        "payment/protected/miss": 0,
+        "payment/protected/false_alarm": 0,
+        "payment/protected/indeterminate": 24860,
+        "payment/protected/legitimate_block": 0
+      }
+    },
+    {
       "seconds": 6.499,
       "events": 1061388,
-      "events_s": 163313,
-      "p50_us": 27.4,
-      "p95_us": 42.3,
-      "p99_us": 47.0,
+      "events_s": 163308,
+      "p50_us": 26.8,
+      "p95_us": 43.5,
+      "p99_us": 44.9,
       "counts": {
         "callback/external/detected": 25138,
         "callback/external/miss": 0,
@@ -36,42 +66,12 @@
       }
     },
     {
-      "seconds": 6.609,
+      "seconds": 6.489,
       "events": 1061388,
-      "events_s": 160605,
-      "p50_us": 27.8,
-      "p95_us": 43.2,
-      "p99_us": 49.3,
-      "counts": {
-        "callback/external/detected": 25138,
-        "callback/external/miss": 0,
-        "callback/external/false_alarm": 0,
-        "callback/external/indeterminate": 12366,
-        "callback/external/legitimate_block": 0,
-        "callback/protected/detected": 13548,
-        "callback/protected/miss": 0,
-        "callback/protected/false_alarm": 0,
-        "callback/protected/indeterminate": 12366,
-        "callback/protected/legitimate_block": 0,
-        "payment/external/detected": 49934,
-        "payment/external/miss": 0,
-        "payment/external/false_alarm": 0,
-        "payment/external/indeterminate": 24860,
-        "payment/external/legitimate_block": 0,
-        "payment/protected/detected": 26884,
-        "payment/protected/miss": 0,
-        "payment/protected/false_alarm": 0,
-        "payment/protected/indeterminate": 24860,
-        "payment/protected/legitimate_block": 0
-      }
-    },
-    {
-      "seconds": 6.771,
-      "events": 1061388,
-      "events_s": 156760,
-      "p50_us": 28.2,
-      "p95_us": 44.6,
-      "p99_us": 54.8,
+      "events_s": 163564,
+      "p50_us": 26.9,
+      "p95_us": 43.3,
+      "p99_us": 44.7,
       "counts": {
         "callback/external/detected": 25138,
         "callback/external/miss": 0,
@@ -96,5 +96,5 @@
       }
     }
   ],
-  "peak_rss": 32342016
+  "peak_rss": 31440896
 }
