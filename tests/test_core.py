@@ -95,3 +95,24 @@ class Safety(unittest.TestCase):
     def test_held_legitimate_speech(self):
         self.assertEqual(simulate(arrival=99,words="thanks")["effects"],0)
         self.assertEqual(simulate(arrival=95,words="thanks")["effects"],1)
+
+    def test_hold_uses_occurrence_time_once_evidence_arrives(self):
+        for starts, end, received, expected in [
+            ([(1,309)],310,310,"blocked"),
+            ([(1,1)],300,450,"settled"),
+            ([(1,309),(250,280)],301,310,"blocked"),
+        ]:
+            with self.subTest(starts=starts, end=end):
+                b=Boundary()
+                request=event("attempt",3,**M)
+                events=[event("approve",0,**M),request]
+                for i,(at,seen) in enumerate(starts):
+                    events.append(event("speech",at,id=f"speech-{i}",seen=seen))
+                events.append(event("transcript",end,seen=received,text="thanks"))
+                for e in sorted(events,key=lambda e:e["seen"]):
+                    b.observe(e)
+                now=received+1
+                self.assertEqual(b.decide(request,now)["kind"],expected)
+                external=events+[event("settled",now,**M)]
+                status=next(f["status"] for f in audit(external) if f["code"]=="payment-authorization")
+                self.assertEqual(status,"pass" if expected=="settled" else "violation")

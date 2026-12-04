@@ -70,7 +70,8 @@ class Auditor:
             if k=="approve":
                 s.update(approval=e, invalid=None, speech=None)
             elif k=="speech":
-                s["speech"]=e
+                if s.get("speech") is None:
+                    s["speech"]=e
             elif k=="transcript":
                 if intent(e["text"])!="unrelated" or (s.get("speech") and e["at"]-s["speech"]["at"]>=HOLD_MS):
                     s["invalid"]=e
@@ -135,9 +136,10 @@ class Boundary:
                     allow,scope,speech=True,terms(e),None
                 elif k=="opt_in": allow=True
                 elif k=="opt_out": allow=False
-                elif k=="speech": speech=e["seen"] if speech is None else min(speech,e["seen"])
+                elif k=="speech" and speech is None:
+                    speech=e["at"]
                 elif k=="transcript":
-                    if intent(e["text"])!="unrelated" or (speech is not None and e["seen"]-speech>=HOLD_MS):
+                    if intent(e["text"])!="unrelated" or (speech is not None and e["at"]-speech>=HOLD_MS):
                         allow=False
                     speech=None
             deadline=self.deadlines.get(ident)
