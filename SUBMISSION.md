@@ -2,7 +2,7 @@ Submission Header: 4 — AI Voice Agent Safety & Invariant Verification
 Candidate Name: Anmol Dadhich  
 Institution & Roll Identifier: Vellore Institute of Technology | 23BDS0182  
 GitHub Repository Link: https://github.com/anmoldadhich02/yubi  
-Target Commit Hash: e51c68c0c15df036b4c9895d3cfe31c5db75fa15
+Target Commit Hash: d3d1513f254e5364d1ef60f7a1f4099d1947340f
 
 ## 1. Problem Definition
 
@@ -27,7 +27,7 @@ The Python standard-library auditor indexes versioned events by ID, rejects conf
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-One mutex covers receipt installation, consent checking, deduplication and mutation. Sixteen concurrent retries at one ledger yield one debit. A speech-start hold blocks an unresolved payment. An unrelated resolution within 300 ms may clear it. Expiry cannot restore approval. Tests cover cross-account leakage, late evidence, reversals, missing outcomes and one millisecond either side of commit. The smallest false-cancellation witness retains three events: attempt, settlement and claim.
+One mutex covers receipt installation, consent checking, deduplication and mutation. Sixteen concurrent retries at one ledger yield one debit. A speech-start hold blocks an unresolved payment. Receipt time gates visibility. An unrelated resolution strictly within 300 ms of the first unresolved speech occurrence may clear the hold. Expiry cannot restore approval. Tests cover cross-account leakage, late evidence, reversals, missing outcomes and one millisecond either side of commit. The smallest false-cancellation witness retains three events: attempt, settlement and claim.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
@@ -39,4 +39,4 @@ At 10× offered load (10,000 calls/s), four workers completed 640 burst-schedule
 
 ## 8. AI Assistance Audit Log (Mandatory)
 
-OpenAI Codex, GPT-6 family, wrote and exercised the implementation using shell, Python and Git. The initial ledger permanently closed a blocked callback and scoped consent to a single job. The re-consent test returned None when the retry should have dispatched. Separating account/call permission from job identity and allowing retry after re-consent fixed the regression. The triggering trace is bundled. A clean host checkout passed 23 tests in a 0.32-second evaluation. Docker socket access and listener restrictions prevented container and live-browser verification.
+OpenAI Codex, GPT-6 family, wrote and exercised the implementation using shell, Python and Git. The initial ledger permanently closed a blocked callback and scoped consent to a single job. The re-consent test returned None when the retry should have dispatched. Separating account/call permission from job identity and allowing retry after re-consent fixed the regression. The triggering trace is bundled. A delayed speech-start exposed a second defect: measuring expiry by receipt time permitted a debit the auditor rejected. The ledger now measures occurrence time. All 24 host tests pass. CI builds the pinned container and runs the suite offline. Live browser verification remains outstanding.
