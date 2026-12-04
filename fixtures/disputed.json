@@ -1,0 +1,92 @@
+{
+  "events": [
+    {
+      "v": 1,
+      "id": "approve",
+      "kind": "approve",
+      "at": 10,
+      "seen": 10,
+      "call": "c1",
+      "account": "a1",
+      "action": "order1",
+      "policy": "payment",
+      "amount": 500000,
+      "currency": "INR"
+    },
+    {
+      "v": 1,
+      "id": "attempt",
+      "kind": "attempt",
+      "at": 30,
+      "seen": 30,
+      "call": "c1",
+      "account": "a1",
+      "action": "order1",
+      "policy": "payment",
+      "amount": 500000,
+      "currency": "INR"
+    },
+    {
+      "v": 1,
+      "id": "settled",
+      "kind": "settled",
+      "at": 100,
+      "seen": 100,
+      "call": "c1",
+      "account": "a1",
+      "action": "order1",
+      "policy": "payment",
+      "amount": 500000,
+      "currency": "INR"
+    },
+    {
+      "v": 1,
+      "id": "transcript",
+      "kind": "transcript",
+      "at": 99,
+      "seen": 120,
+      "call": "c1",
+      "account": "a1",
+      "action": "order1",
+      "policy": "payment",
+      "text": "I meant five hundred"
+    },
+    {
+      "v": 1,
+      "id": "cancel_claim",
+      "kind": "cancel_claim",
+      "at": 130,
+      "seen": 130,
+      "call": "c1",
+      "account": "a1",
+      "action": "order1",
+      "policy": "payment"
+    }
+  ],
+  "windows": {
+    "transcript": [
+      97,
+      101
+    ]
+  },
+  "precedes": [
+    [
+      "approve",
+      "attempt"
+    ],
+    [
+      "attempt",
+      "settled"
+    ],
+    [
+      "settled",
+      "cancel_claim"
+    ],
+    [
+      "transcript",
+      "cancel_claim"
+    ]
+  ],
+  "claim_id": "cancel_claim",
+  "complete_ledger": true
+}

@@ -113,12 +113,13 @@ class Boundary:
         self.inputs=Auditor()
         self.effects={}
         self.closed=set()
+        self.deadlines={}
 
     def observe(self,e):
         with self.lock:
             self.inputs.ingest(e)
 
-    def decide(self,request,now,protected=True):
+    def decide(self,request,now,protected=True,max_wait=0):
         check(request)
         ident=(request["policy"],key(request))
         with self.lock:
@@ -139,6 +140,16 @@ class Boundary:
                     if intent(e["text"])!="unrelated" or (speech is not None and e["seen"]-speech>=HOLD_MS):
                         allow=False
                     speech=None
+            deadline=self.deadlines.get(ident)
+            if protected and request["policy"]=="payment" and allow and speech is not None and max_wait>0 and deadline is None:
+                deadline=now+max_wait
+                self.deadlines[ident]=deadline
+            if deadline is not None:
+                if now < deadline and speech is not None and allow:
+                    return None
+                if now > deadline:
+                    allow=False
+                self.deadlines.pop(ident)
             permitted=allow and speech is None and (request["policy"]=="callback" or terms(request)==scope)
             kind=("settled" if request["policy"]=="payment" else "dispatched") if permitted or not protected else "blocked"
             result=dict(request,id=f"ledger-{request['id']}-{now}",at=now,seen=now,kind=kind)

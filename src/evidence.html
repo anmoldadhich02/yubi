@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CallProof · Challenge the evidence</title>
+<style>
+:root{color-scheme:light;--ink:#182b28;--paper:#f7f6f1;--line:#c8d2cb;--pine:#194d40}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:24px clamp(18px,4vw,48px) 70px}header,nav{display:flex;justify-content:space-between;align-items:center;gap:12px}header{border-bottom:1px solid var(--line);padding-bottom:14px}h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.1}h1{font-size:clamp(2.5rem,6vw,4.4rem);margin:38px 0 16px;letter-spacing:-.045em}h2{font-size:2rem}p{max-width:70ch}section{padding:16px 0;border-top:1px solid var(--line)}a{color:var(--pine)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}.card{padding:18px;border:1px solid var(--line);border-radius:8px;background:white}.card strong{display:block;font-size:1.35rem;margin-top:8px}.controls{padding:18px;border-radius:8px;background:#e8eee8;margin:16px 0}.controls label{display:block;margin:8px 0}input[type=range]{width:min(100%,320px);accent-color:var(--pine);vertical-align:middle}input[type=checkbox]{accent-color:var(--pine)}button{color:white;background:var(--pine);padding:10px 16px;border:0;border-radius:5px;font:inherit;cursor:pointer}details{margin:12px 0}summary{cursor:pointer;font-weight:600}td,th{text-align:left;padding:6px 12px;border-bottom:1px solid var(--line)}table{border-collapse:collapse;width:100%}output{font-variant-numeric:tabular-nums}nav a{font-size:.9rem}small{color:#39544b}.scroll{overflow-x:auto}
+</style><main><header><b>CallProof</b><nav><a href="#hold">Hold experiment</a><a id="live" href="/">Payment replay</a></nav></header>
+<h1>Was the debit authorized?</h1><p>A caller approved ₹5,000, then corrected the amount. The agent later said “I’ve cancelled it.” Challenge each conclusion by changing what the auditor can see.</p>
+<section><h2>Inspect the evidence</h2><p>The debit is recorded at 100 ms. A separate caller clock places the correction at 99 ms. At equal timestamps, the declared policy applies the correction first.</p>
+<div class="controls"><label>Caller clock uncertainty ± <output id="radiusLabel">2</output> ms <input id="radius" type="range" min="0" max="10" value="2"></label><label><input id="receipt" type="checkbox" checked> Include the settlement receipt</label><label><input id="coverage" type="checkbox" checked> Include the ledger’s attestation that its reversal history is complete through the claim</label></div>
+<div class="grid" aria-live="polite"><div class="card">Did ₹5,000 move?<strong id="debit"></strong></div><div class="card">Was it authorized?<strong id="authorization"></strong></div><div class="card">Was cancellation truthful?<strong id="cancellation"></strong></div></div>
+<p id="reason"></p><small id="count"></small><p></p><button id="challenge">Challenge these verdicts</button><div id="witnesses" aria-live="polite"></div></section>
+<section id="hold"><h2>How long should the ledger wait?</h2><p>Replay the same eight payments at every setting. Three callers say thanks. Four interrupt or leave their intent unresolved. One withdraws before commit, but the first evidence arrives too late.</p>
+<label>Maximum extra wait <output id="waitLabel">40</output> ms <input id="wait" type="range" min="0" max="100" step="10" value="40"></label><div id="metrics" class="controls" aria-live="polite"></div><details><summary>Inspect all eight outcomes</summary><div class="scroll"><table><thead><tr><th>Caller evidence</th><th>Ledger</th><th>Additional wait</th></tr></thead><tbody id="cases"></tbody></table></div></details></section><p role="alert" id="error"></p><small id="source">Synthetic events · Integer clocks · One simulated payment per replay</small></main>
+<script type="application/json" id="snapshot">null</script><script>
+const el=id=>document.getElementById(id);
+const snapshot=JSON.parse(el('snapshot').textContent);
+if(snapshot){el('live').hidden=true;el('source').textContent+=' · Offline edition using exhaustive auditor results for every control setting';}
+const labels={confirmed:'Confirmed',indeterminate:'Insufficient evidence',pass:'Yes',violation:'No'};
+const descriptions={approve:'Caller approval',attempt:'Payment attempt',transcript:'Amount correction',settled:'Ledger settlement',cancel_claim:'Cancellation claim'};
+let generation=0,current=null,expanded=false;
+async function load(path,settings){
+ if(snapshot){return path==='/proof'?snapshot.proofs[[settings.radius,+settings.receipt,+settings.coverage].join(',')]:snapshot.holds[settings.wait]}
+ const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});
+ if(!response.ok)throw Error(await response.text());return response.json();
+}
+function renderWitnesses(){
+ const host=el('witnesses');host.replaceChildren();if(!expanded||!current)return;
+ for(const [i,w] of current.witnesses.entries()){
+ const p=document.createElement('p');const b=document.createElement('b');b.textContent='History '+(i+1)+' · authorization '+labels[w.authorization].toLowerCase();
+ p.append(b,document.createElement('br'),document.createTextNode(w.timeline.map(e=>descriptions[e.id]+' ('+e.at+' ms)').join(' → ')));host.append(p);}
+}
+async function refresh(){const seq=++generation;const radius=+el('radius').value,wait=+el('wait').value;
+ el('radiusLabel').value=radius;el('waitLabel').value=wait;
+ try{const [proof,hold]=await Promise.all([load('/proof',{radius,receipt:el('receipt').checked,coverage:el('coverage').checked}),load('/hold',{wait})]);if(seq!==generation)return;
+ current=proof;for(const k of ['debit','authorization','cancellation'])el(k).textContent=proof.complete?labels[proof.verdicts[k]]:'Search incomplete';
+ el('count').textContent=proof.histories+' admissible integer-clock assignments checked. '+proof.witnesses.length+' distinct verdict combinations.';
+ const v=proof.verdicts;
+ el('reason').textContent=v.debit==='indeterminate'?'The attempted payment and the agent’s words remain visible. Without the receipt, neither proves what the ledger did.':v.cancellation==='indeterminate'?'The receipt proves the debit. A later reversal could still explain the agent’s words because the reversal record is incomplete.':v.authorization==='indeterminate'?'The correction can fall on either side of settlement. In every admissible history, the debit remained unreversed when the agent claimed cancellation.':'Every admissible clock assignment places the correction at or before settlement. The unreversed debit contradicts the cancellation claim.';
+ renderWitnesses();el('metrics').textContent=hold.unsafe+'/5 unsafe payments settled · '+hold.blocked+'/3 legitimate payments blocked · '+(hold.mean_wait===null?'No legitimate payments completed':hold.mean_wait+' ms average wait for completed legitimate payments');
+ el('cases').replaceChildren();for(const r of hold.rows){const row=el('cases').insertRow();for(const v of [r.case,r.outcome,r.delay+' ms'])row.insertCell().textContent=v}el('error').textContent='';
+ }catch(err){if(seq===generation)el('error').textContent=err.message}}
+el('challenge').onclick=()=>{expanded=!expanded;el('challenge').textContent=expanded?'Hide histories':'Challenge these verdicts';renderWitnesses()};
+for(const id of ['receipt','coverage','radius','wait'])el(id).oninput=refresh;refresh();
+</script></html>

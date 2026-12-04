@@ -4,6 +4,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+from .challenge import challenge, examine, experiment
 from .core import Auditor
 from .replay import WORDS, audit, read_trace, reduce_trace, simulate
 
@@ -19,7 +20,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path=urlsplit(self.path).path
-        files={"/":("src/judge.html","text/html; charset=utf-8")}
+        files={"/challenge":("src/evidence.html","text/html; charset=utf-8"),"/":("src/judge.html","text/html; charset=utf-8")}
         if path not in files: return self.send_error(404)
         filename,typ=files[path]
         self.reply((ROOT/filename).read_bytes(),typ)
@@ -29,7 +30,11 @@ class Handler(BaseHTTPRequestHandler):
             size=int(self.headers.get("Content-Length","0"))
             if not 0<size<=1_000_000: raise ValueError("invalid request size")
             body=json.loads(self.rfile.read(size))
-            if self.path=="/audit":
+            if self.path=="/proof":
+                result=challenge(**body)
+            elif self.path=="/hold":
+                result=experiment(**body)
+            elif self.path=="/audit":
                 if not isinstance(body,list): raise ValueError("expected event array")
                 result=audit(body)
             elif self.path=="/simulate":
@@ -44,7 +49,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("mode",choices=["demo","audit","reduce","stream","evaluate"])
+    p.add_argument("mode",choices=["demo","audit","reduce","stream","evaluate","prove"])
     p.add_argument("path",nargs="?")
     p.add_argument("--port",type=int,default=8765)
     p.add_argument("--code",default="cancellation-claim")
@@ -52,6 +57,9 @@ def main():
     if args.mode=="demo":
         print(f"CallProof · http://127.0.0.1:{args.port}",flush=True)
         ThreadingHTTPServer(("127.0.0.1",args.port),Handler).serve_forever()
+    elif args.mode=="prove":
+        with open(args.path) as f: spec=json.load(f)
+        print(json.dumps(examine(**spec),indent=2))
     elif args.mode=="stream":
         a=Auditor()
         for line in sys.stdin:
@@ -63,6 +71,7 @@ def main():
             for e in reduce_trace(events,args.code,"violation"): print(json.dumps(e))
         else: print(json.dumps(audit(events),indent=2))
     else:
+        print("Disputed authorization |", challenge()["verdicts"])
         events=read_trace(ROOT/"fixtures/external.jsonl")
         for title,findings in [("External agent",audit(events))]+[(name,r["findings"]) for name,r in [("Protected, early",simulate()),("Protected, late",simulate(arrival=125))]]:
             print(title,"|",", ".join(f['code']+' '+f['status'] for f in findings))

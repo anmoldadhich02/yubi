@@ -1,20 +1,20 @@
 [
   {
     "offered_calls_s": 1000,
-    "actual_calls_s": 1017,
+    "actual_calls_s": 1018,
     "calls": 640,
     "workers": 4,
     "burst": 16,
-    "p95_due_to_finish_ms": 6.07,
-    "max_ms": 12.71
+    "p95_due_to_finish_ms": 12.01,
+    "max_ms": 30.26
   },
   {
     "offered_calls_s": 10000,
-    "actual_calls_s": 9968,
+    "actual_calls_s": 9913,
     "calls": 640,
     "workers": 4,
     "burst": 16,
-    "p95_due_to_finish_ms": 1.37,
-    "max_ms": 1.67
+    "p95_due_to_finish_ms": 4.63,
+    "max_ms": 8.24
   }
 ]

@@ -30,3 +30,11 @@ class HTTP(unittest.TestCase):
         self.assertEqual(self.send("POST","/audit",[{"v":99}])[0],400)
         self.assertEqual(self.send("POST","/simulate",{"commit":-1})[0],400)
         self.assertEqual(self.send("POST","/audit",[]),(200,b"[]"))
+    def test_challenge_endpoints(self):
+        self.assertEqual(self.send("GET","/challenge")[0],200)
+        status,data=self.send("POST","/proof",{"radius":2,"coverage":False})
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(data)["verdicts"]["cancellation"],"indeterminate")
+        self.assertEqual(json.loads(self.send("POST","/hold",{"wait":40})[1])["mean_wait"],25)
+        self.assertEqual(self.send("POST","/proof",{"radius":True})[0],400)
+        self.assertEqual(self.send("POST","/hold",{"wait":101})[0],400)

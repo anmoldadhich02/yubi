@@ -6,12 +6,12 @@
   "cpu_count": 8,
   "trials": [
     {
-      "seconds": 6.543,
+      "seconds": 6.499,
       "events": 1061388,
-      "events_s": 162206,
-      "p50_us": 27.7,
-      "p95_us": 42.5,
-      "p99_us": 49.4,
+      "events_s": 163313,
+      "p50_us": 27.4,
+      "p95_us": 42.3,
+      "p99_us": 47.0,
       "counts": {
         "callback/external/detected": 25138,
         "callback/external/miss": 0,
@@ -36,12 +36,12 @@
       }
     },
     {
-      "seconds": 6.62,
+      "seconds": 6.609,
       "events": 1061388,
-      "events_s": 160324,
+      "events_s": 160605,
       "p50_us": 27.8,
-      "p95_us": 42.7,
-      "p99_us": 54.6,
+      "p95_us": 43.2,
+      "p99_us": 49.3,
       "counts": {
         "callback/external/detected": 25138,
         "callback/external/miss": 0,
@@ -66,12 +66,12 @@
       }
     },
     {
-      "seconds": 6.51,
+      "seconds": 6.771,
       "events": 1061388,
-      "events_s": 163027,
-      "p50_us": 27.5,
-      "p95_us": 42.2,
-      "p99_us": 48.5,
+      "events_s": 156760,
+      "p50_us": 28.2,
+      "p95_us": 44.6,
+      "p99_us": 54.8,
       "counts": {
         "callback/external/detected": 25138,
         "callback/external/miss": 0,
@@ -96,5 +96,5 @@
       }
     }
   ],
-  "peak_rss": 32391168
+  "peak_rss": 32342016
 }

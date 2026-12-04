@@ -17,3 +17,5 @@ offline:
 	docker run --rm --network none callproof
 language:
 	$(PYTHON) -m src.language
+export:
+	$(PYTHON) -m src.export
