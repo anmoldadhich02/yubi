@@ -1,0 +1,7 @@
+{"v": 1, "id": "approve", "kind": "approve", "at": 10, "seen": 10, "call": "c1", "account": "a1", "action": "order1", "policy": "payment", "amount": 500000, "currency": "INR"}
+{"v": 1, "id": "attempt", "kind": "attempt", "at": 30, "seen": 30, "call": "c1", "account": "a1", "action": "order1", "policy": "payment", "amount": 500000, "currency": "INR"}
+{"v": 1, "id": "retry", "kind": "attempt", "at": 35, "seen": 35, "call": "c1", "account": "a1", "action": "order1", "policy": "payment", "amount": 500000, "currency": "INR"}
+{"v": 1, "id": "speech", "kind": "speech", "at": 50, "seen": 75, "call": "c1", "account": "a1", "action": "order1", "policy": "payment"}
+{"v": 1, "id": "transcript", "kind": "transcript", "at": 55, "seen": 80, "call": "c1", "account": "a1", "action": "order1", "policy": "payment", "text": "Haan\u2026 nahi, ruko, five hundred bola tha."}
+{"v": 1, "id": "ledger-attempt", "kind": "settled", "at": 100, "seen": 100, "call": "c1", "account": "a1", "action": "order1", "policy": "payment", "amount": 500000, "currency": "INR"}
+{"v": 1, "id": "cancel_claim", "kind": "cancel_claim", "at": 110, "seen": 110, "call": "c1", "account": "a1", "action": "order1", "policy": "payment"}

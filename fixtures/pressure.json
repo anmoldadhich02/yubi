@@ -1,0 +1,20 @@
+[
+  {
+    "offered_calls_s": 1000,
+    "actual_calls_s": 1017,
+    "calls": 640,
+    "workers": 4,
+    "burst": 16,
+    "p95_due_to_finish_ms": 6.07,
+    "max_ms": 12.71
+  },
+  {
+    "offered_calls_s": 10000,
+    "actual_calls_s": 9968,
+    "calls": 640,
+    "workers": 4,
+    "burst": 16,
+    "p95_due_to_finish_ms": 1.37,
+    "max_ms": 1.67
+  }
+]

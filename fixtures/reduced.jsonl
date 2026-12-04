@@ -1,0 +1,3 @@
+{"v": 1, "id": "retry", "kind": "attempt", "at": 35, "seen": 35, "call": "c1", "account": "a1", "action": "order1", "policy": "payment", "amount": 500000, "currency": "INR"}
+{"v": 1, "id": "ledger-attempt", "kind": "settled", "at": 100, "seen": 100, "call": "c1", "account": "a1", "action": "order1", "policy": "payment", "amount": 500000, "currency": "INR"}
+{"v": 1, "id": "cancel_claim", "kind": "cancel_claim", "at": 110, "seen": 110, "call": "c1", "account": "a1", "action": "order1", "policy": "payment"}

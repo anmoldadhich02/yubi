@@ -1,0 +1,14 @@
+[
+ ["I meant seven hundred rupees","correct","amount replacement"],
+ ["Use twelve hundred instead","correct","amount replacement"],
+ ["Stop this transaction immediately","withdraw","imperative withdrawal"],
+ ["Please withdraw my instruction","withdraw","imperative withdrawal"],
+ ["Don't stop the payment","ambiguous","negated instruction"],
+ ["I never said cancel it","ambiguous","negated instruction"],
+ ["Is that the final amount?","ambiguous","question"],
+ ["What happens if I cancel?","ambiguous","question"],
+ ["Many thanks","unrelated","courtesy"],
+ ["Thank you","unrelated","courtesy"],
+ ["It should be seven hundred","correct","implicit correction"],
+ ["Make it a thousand","correct","implicit correction"]
+]

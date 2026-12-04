@@ -1,0 +1,5 @@
+{"v":1,"id":"initial","kind":"opt_in","at":1,"seen":1,"call":"c","account":"a","action":"subscription","policy":"callback"}
+{"v":1,"id":"stop","kind":"opt_out","at":2,"seen":2,"call":"c","account":"a","action":"subscription","policy":"callback"}
+{"v":1,"id":"queued","kind":"attempt","at":3,"seen":3,"call":"c","account":"a","action":"job1","policy":"callback"}
+{"v":1,"id":"resume","kind":"opt_in","at":5,"seen":5,"call":"c","account":"a","action":"subscription","policy":"callback"}
+{"v":1,"id":"retry","kind":"attempt","at":6,"seen":6,"call":"c","account":"a","action":"job1","policy":"callback"}
