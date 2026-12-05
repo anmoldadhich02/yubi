@@ -2,7 +2,7 @@ Submission Header: 4 — AI Voice Agent Safety & Invariant Verification
 Candidate Name: Anmol Dadhich  
 Institution & Roll Identifier: Vellore Institute of Technology | 23BDS0182  
 GitHub Repository Link: https://github.com/anmoldadhich02/yubi  
-Target Commit Hash: 6376e2926248a3f6dcf328548e70a0418a8d1600
+Target Commit Hash: a49ab799f8e5a999c384d18b1858155ec25a1025
 
 ## 1. Problem Definition
 
@@ -31,12 +31,12 @@ One mutex covers receipt installation, consent checking, deduplication and mutat
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-Three seed-23 trials each replayed 100,000 calls per mode on eight-logical-CPU arm64 macOS, Python 3.14.5. Each trial processed 1,061,388 events in 6.489–6.624 seconds (160,245–163,564 events/s). Per-mode simulation p95 was 43.3–43.8 μs. Peak process RSS was 30.0 MiB. Each trial detected 49,934 payment and 25,138 callback violations externally, and 26,884 and 13,548 respectively under protection. Late receipt explains residual violations. The generated oracle recorded zero misses, false alarms or clean actions blocked. Missing evidence yielded 24,860 payment and 12,366 callback indeterminate findings per mode. Raw interpretation matched 9/12 hand-labeled utterances. Actual audio clips processed: zero.
+Three seed-23 trials replayed 100,000 calls per mode on eight-logical-CPU arm64 macOS, Python 3.14.5. Each processed 1,061,388 events with zero misses or false alarms against the generated oracle. Simulation p95 ranged from 45.1 to 49.7 μs. Three streaming CLI runs with distinct seeds each processed 100,000 independent calls with delayed withdrawals and duplicates, sustaining 62,996–73,035 events/s including JSON processing and startup. The interpreter matched 11/12 development probes. Audio clips processed: zero.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
-At 10× offered load (10,000 calls/s), four workers completed 640 burst-scheduled calls at 9,948/s. Due-time-to-finish p95 was 2.3 ms. This short trial did not establish saturation. Re-sorting growing histories is a likely bottleneck. Partition by call/account and checkpoint ordered state while retaining late-event replay. In an eight-call experiment, extending the hold from zero to 80 ms rescued all three legitimate payments at 43.3 ms mean added wait. A late withdrawal still settled under every setting. The current in-memory ledger also loses state on restart. Production deployment requires durable transactional idempotency.
+Replaying and emitting fleet history after every receipt costs progressively more. At 250 calls, scoped replacements took 0.072–0.078 seconds versus 0.659–1.032 seconds for full snapshots on identical inputs. Consumers merge replacements by call and account. Long single-call histories still require replay; durable checkpoints would bound that cost and enable restart recovery. At 10× offered load the four-worker simulator completed 640 calls at 9,917/s with 1.69 ms due-to-finish p95. Saturation remains unmeasured. An 80 ms hold rescued three legitimate payments at 43.3 ms average added wait; a late withdrawal still settled.
 
 ## 8. AI Assistance Audit Log (Mandatory)
 
-OpenAI Codex, GPT-6 family, wrote and exercised the implementation using shell, Python and Git. The initial ledger permanently closed a blocked callback and scoped consent to a single job. The re-consent test returned None when the retry should have dispatched. Separating account/call permission from job identity and allowing retry after re-consent fixed the regression. The triggering trace is bundled. A delayed speech-start exposed a second defect: measuring expiry by receipt time permitted a debit the auditor rejected. The ledger now measures occurrence time. All 26 host tests pass. CI builds the pinned container and runs the suite offline. Live browser verification remains outstanding.
+OpenAI Codex, GPT-6 family, wrote and exercised the implementation using shell, Python and Git. The initial ledger permanently closed a blocked callback and scoped consent to a single job. The re-consent test returned None when the retry should have dispatched. Separating account/call permission from job identity and allowing retry after re-consent fixed the regression. The triggering trace is bundled. A delayed speech-start exposed a second defect: measuring expiry by receipt time permitted a debit the auditor rejected. The ledger now measures occurrence time. An amount-free use of “meant” exposed a false correction. Corrections now require amount evidence. All 29 host tests pass. CI builds the pinned container and runs the suite offline. Live browser verification remains outstanding.
