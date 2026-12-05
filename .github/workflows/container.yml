@@ -1,7 +1,7 @@
 name: Offline container evaluation
 on:
   push:
-    branches: [main]
+    branches: [main, "candidate/**"]
   workflow_dispatch:
 permissions:
   contents: read

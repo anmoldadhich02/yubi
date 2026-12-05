@@ -9,13 +9,22 @@ PRIORITY = {k: i for i, k in enumerate(KINDS)}
 BASE = ("call", "account", "action")
 HOLD_MS = 300
 
+# A correction needs an amount phrase alongside a replacement instruction.
+_NUMBER = r"(?:[0-9]+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|million)"
+_AMOUNT = rf"(?:(?:rs|inr|rupees|a) )?{_NUMBER}(?: (?:and )?{_NUMBER})*(?: rupees)?"
+_CORRECTION = re.compile(
+    rf"(?:^| )(?:i meant|make it|it should be|change (?:it|the amount) to) {_AMOUNT}$"
+    rf"|^(?:please )?(?:use|pay|send|charge) {_AMOUNT} instead$"
+    rf"|(?:^| ){_AMOUNT} bola tha$"
+)
+
 def intent(text):
     words = " ".join(re.findall(r"[^\W_]+", text.lower()))
     # A question, negation or hypothetical mentioning cancellation is weak evidence.
     if ("?" in text or re.search(r"\b(don t|didn t|not|never|if)\b", words)
             or re.match(r"(can i|could i|what|why|how|did|does|would)\b", words)):
         return "ambiguous"
-    if re.search(r"\b(instead|meant|bola tha|correction)\b", words):
+    if _CORRECTION.search(words):
         return "correct"
     if re.match(r"^(?:(?:please|wait) )*(?:stop|withdraw|ruko|cancel|i (?:hereby )?(?:withdraw|revoke))\b", words):
         return "withdraw"

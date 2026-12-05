@@ -1,0 +1,78 @@
+{
+  "python": "3.14.5",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "runs": [
+    {
+      "calls": 250,
+      "events": 915,
+      "seed": 23,
+      "updates": false,
+      "seconds": 0.6592,
+      "events_s": 1388
+    },
+    {
+      "calls": 250,
+      "events": 915,
+      "seed": 23,
+      "updates": true,
+      "seconds": 0.0718,
+      "events_s": 12744
+    },
+    {
+      "calls": 100000,
+      "events": 374515,
+      "seed": 23,
+      "updates": true,
+      "seconds": 5.4054,
+      "events_s": 69285
+    },
+    {
+      "calls": 250,
+      "events": 941,
+      "seed": 47,
+      "updates": false,
+      "seconds": 0.7509,
+      "events_s": 1253
+    },
+    {
+      "calls": 250,
+      "events": 941,
+      "seed": 47,
+      "updates": true,
+      "seconds": 0.0784,
+      "events_s": 11995
+    },
+    {
+      "calls": 100000,
+      "events": 374898,
+      "seed": 47,
+      "updates": true,
+      "seconds": 5.9512,
+      "events_s": 62996
+    },
+    {
+      "calls": 250,
+      "events": 941,
+      "seed": 71,
+      "updates": false,
+      "seconds": 1.0319,
+      "events_s": 912
+    },
+    {
+      "calls": 250,
+      "events": 941,
+      "seed": 71,
+      "updates": true,
+      "seconds": 0.0739,
+      "events_s": 12729
+    },
+    {
+      "calls": 100000,
+      "events": 374760,
+      "seed": 71,
+      "updates": true,
+      "seconds": 5.1312,
+      "events_s": 73035
+    }
+  ]
+}

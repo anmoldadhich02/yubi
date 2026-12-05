@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from .challenge import challenge, examine, experiment
+from .stream import ScopedStream
 from .core import Auditor
 from .replay import WORDS, audit, read_trace, reduce_trace, simulate
 
@@ -53,13 +54,20 @@ def main():
     p.add_argument("path",nargs="?")
     p.add_argument("--port",type=int,default=8765)
     p.add_argument("--code",default="cancellation-claim")
+    p.add_argument("--updates", action="store_true", help="stream replacement findings for the affected call and account")
     args=p.parse_args()
+    if args.updates and args.mode != "stream":
+        p.error("--updates requires stream mode")
     if args.mode=="demo":
         print(f"CallProof · http://127.0.0.1:{args.port}",flush=True)
         ThreadingHTTPServer(("127.0.0.1",args.port),Handler).serve_forever()
     elif args.mode=="prove":
         with open(args.path) as f: spec=json.load(f)
         print(json.dumps(examine(**spec),indent=2))
+    elif args.mode=="stream" and args.updates:
+        stream=ScopedStream()
+        for line in sys.stdin:
+            print(json.dumps(stream.update(json.loads(line))),flush=True)
     elif args.mode=="stream":
         a=Auditor()
         for line in sys.stdin:

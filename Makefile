@@ -19,3 +19,7 @@ language:
 	$(PYTHON) -m src.language
 export:
 	$(PYTHON) -m src.export
+
+.PHONY: stream-bench
+stream-bench:
+	$(PYTHON) -m src.stream_bench

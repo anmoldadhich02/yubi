@@ -28,6 +28,7 @@ make demo       # open http://127.0.0.1:8765 in a browser
 make bench      # 100,000 calls per mode, three repetitions
 make pressure   # 16-call bursts at 1,000 and 10,000 calls/second
 make language   # individually scored raw utterances
+make stream-bench # three seeds, CLI through JSON output, 100,000 calls per seed
 make offline    # requires Docker and the base image; evaluate with networking disabled
 ```
 
@@ -48,7 +49,11 @@ python3 -m src.app reduce fixtures/external.jsonl --code cancellation-claim
 python3 -m src.app audit fixtures/reduced.jsonl
 ```
 
-Stream accepts one complete JSON object per line and emits a revised findings array per input. The batch HTTP interface accepts a JSON array at POST /audit. POST /simulate takes optional protected (boolean), arrival and commit (50–200 ms), and words (string). The server binds to loopback. Agents can emit independently observed events through either audit interface. Only trusted collectors should supply caller identity and authoritative tool acknowledgements. There is no remote identity verification.
+For continuous auditing use `python3 -m src.app stream --updates`. Submit one JSON event per line. Each response replaces all findings for its (call, account) pair. Apply empty arrays as replacements too: late evidence can clear an earlier finding. Call and account scope keeps consent for separate callback jobs together. Event IDs remain unique across scopes. The original `stream` command still emits the complete fleet snapshot after every event.
+
+The scoped mode retains all events and replays only the affected call/account on each receipt. For k events in that scope the replay costs O(k log k); memory grows with total events. Long-lived individual calls, restart recovery and retention need checkpointing and durable storage in production. No eviction is implied by a quiet call.
+
+The batch HTTP interface accepts a JSON array at POST /audit. POST /simulate takes optional protected (boolean), arrival and commit (50–200 ms), and words (string). The server binds to loopback. Agents can emit independently observed events through either audit interface. Only trusted collectors should supply caller identity and authoritative tool acknowledgements. There is no remote identity verification.
 
 ### Version 1 event contract
 
@@ -76,7 +81,7 @@ Unresolved speech blocks commitment. Receipt time gates which events the ledger 
 
 The bulk harness runs paired serial simulations of independent calls with seed 23, two policies, a uniform policy choice, one clean case, two interrupt cases and one missing-outcome case per four equiprobable buckets. Each case has an in-flight retry. Arrival/commit times are uniformly sampled within declared limits in src/bench.py. Each mode receives the same generated facts. The oracle uses those input facts and expected ledger effects independently of the auditor. Timing wraps each simulation through ledger and final finding. Throughput includes generation and oracle checks. Each trial has 100 warm-ups. Peak RSS is the process high-water mark including the sample buffer, in bytes on macOS. Results are in fixtures/benchmark.json. Identical seeds allow repeated timing measurements, not independent estimates of population accuracy.
 
-The pressure test uses an open-loop schedule, 40 bursts of 16 calls and four workers. It measures due-time to completion, including producer lateness and queueing. The 16-thread barrier regression separately races one logical debit against the same ledger. Neither harness measures live ASR, real payment network latency or fleet capacity. Raw language probes are grouped by construction family and kept separate from event-policy oracles. They are deliberately small and hand-labeled. Unknown wording is conservative. No trained model or multilingual accuracy claim is involved.
+The pressure test uses an open-loop schedule, 40 bursts of 16 calls and four workers. It measures due-time to completion, including producer lateness and queueing. The 16-thread barrier regression separately races one logical debit against the same ledger. The separate stream benchmark drives the real CLI on late withdrawals, duplicate attempts and independent payment scopes. It uses three workload seeds, generates input before timing, starts a fresh process for each trial, and writes serialized output to the null device. The 250-call comparison uses different output contracts: full-fleet snapshots versus affected-scope replacements. The retained history grows to 100,000 calls in each large trial. Neither harness measures live ASR, real payment network latency or fleet capacity. Raw language probes are grouped by construction family and kept separate from event-policy oracles. They are deliberately small and hand-labeled. Unknown wording is conservative. No trained model or multilingual accuracy claim is involved.
 
 The graph reducer tries event deletions and keeps the requested violation plus a same-scope preceding attempt for retained tool outcomes. Output is deletion-minimal for that predicate. The three-event witness consists of an attempt, settlement and spoken cancellation. The callback regression fixture replays a genuine bug discovered during development; tests/test_core.py exercises it through the action boundary.
 
