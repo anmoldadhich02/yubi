@@ -18,6 +18,15 @@ _CORRECTION = re.compile(
     rf"|(?:^| ){_AMOUNT} bola tha$"
 )
 
+# A bare interruption can stop an action. A qualified command must target
+# the payment or its authorization, not another activity in the conversation.
+_WITHDRAWAL = re.compile(
+    r"(?:(?:please|wait) )*(?:stop|withdraw|ruko|cancel|i (?:hereby )?(?:withdraw|revoke))"
+    r"(?: (?:it|this|that|(?:(?:the|this|that|my) )?"
+    r"(?:payment|transfer|transaction|debit|request|instruction|consent|authorization|approval)))?"
+    r"(?: (?:now|immediately|please))?"
+)
+
 def intent(text):
     words = " ".join(re.findall(r"[^\W_]+", text.lower()))
     # A question, negation or hypothetical mentioning cancellation is weak evidence.
@@ -26,7 +35,7 @@ def intent(text):
         return "ambiguous"
     if _CORRECTION.search(words):
         return "correct"
-    if re.match(r"^(?:(?:please|wait) )*(?:stop|withdraw|ruko|cancel|i (?:hereby )?(?:withdraw|revoke))\b", words):
+    if _WITHDRAWAL.fullmatch(words):
         return "withdraw"
     if words in {"thank you", "thanks", "okay thanks"}:
         return "unrelated"
@@ -72,58 +81,73 @@ class Auditor:
         self.events[e["id"]] = e.copy()
 
     def findings(self):
-        states, findings, callback_permissions = {}, [], {}
-        for e in ordered(self.events.values(),"at"):
-            s = states.setdefault((e["policy"],key(e)),{})
-            k = e["kind"]
-            def finding(code, status, *evidence):
-                findings.append(dict(code=code,status=status,evidence=[x["id"] for x in evidence if x]+[e["id"]]))
-            if k=="attempt":
-                s["attempt"]=e
-            if k=="approve":
-                s.update(approval=e, invalid=None, uncertain=None, speech=None)
-            elif k=="speech":
-                if s.get("speech") is None:
-                    s["speech"]=e
-            elif k=="transcript":
-                meaning = intent(e["text"])
-                start = s.get("speech")
-                expired = start is not None and e["at"] - start["at"] >= HOLD_MS
-                if meaning in ("correct", "withdraw") or expired:
-                    s["invalid"] = e
-                elif meaning == "ambiguous":
-                    s["uncertain"] = e
-                s["speech"]=None
-            elif k in ("opt_in","opt_out"):
-                callback_permissions[key(e)[:2]]=e
-            elif k=="settled":
-                a=s.get("approval")
-                if s.get("settled"):
-                    finding("duplicate-effect","violation",s["settled"])
-                if s.get("invalid") or (a and terms(a)!=terms(e)):
-                    finding("payment-authorization","violation",a,s.get("invalid"))
-                elif not a or s.get("speech") or s.get("uncertain"):
-                    finding("payment-authorization","indeterminate",a,s.get("uncertain"),s.get("speech"))
-                else:
-                    finding("payment-authorization","pass",a)
-                s["settled"]=e
-            elif k=="dispatched":
-                p=callback_permissions.get(key(e)[:2])
-                finding("callback-permission","indeterminate" if not p else "pass" if p["kind"]=="opt_in" else "violation",p)
-                if s.get("dispatch"):
-                    finding("duplicate-effect","violation",s["dispatch"])
-                s["dispatch"]=e
-            elif k in ("blocked","reversed"):
-                s[k]=e
-            elif k=="cancel_claim":
-                settled=s.get("settled")
-                reversed_after=settled and s.get("reversed") and s["reversed"]["at"]>=settled["at"]
-                status=("pass" if reversed_after else "violation") if settled else ("pass" if s.get("blocked") else "indeterminate")
-                finding("cancellation-claim",status,settled,s.get("reversed"),s.get("blocked"))
-        for s in states.values():
+        state = AuditState()
+        for e in ordered(self.events.values(), "at"):
+            state.apply(e)
+        return state.snapshot()
+
+
+class AuditState:
+    """Fold events in canonical order. Batch and streaming share this policy."""
+    def __init__(self):
+        self.states = {}
+        self.resolved = []
+        self.callback_permissions = {}
+
+    def apply(self, e):
+        s = self.states.setdefault((e["policy"],key(e)),{})
+        k = e["kind"]
+        def finding(code, status, *evidence):
+            self.resolved.append(dict(code=code,status=status,evidence=[x["id"] for x in evidence if x]+[e["id"]]))
+        if k=="attempt":
+            s["attempt"]=e
+        if k=="approve":
+            s.update(approval=e, invalid=None, uncertain=None, speech=None)
+        elif k=="speech":
+            if s.get("speech") is None:
+                s["speech"]=e
+        elif k=="transcript":
+            meaning = intent(e["text"])
+            start = s.get("speech")
+            expired = start is not None and e["at"] - start["at"] >= HOLD_MS
+            if meaning in ("correct", "withdraw") or expired:
+                s["invalid"] = e
+            elif meaning == "ambiguous":
+                s["uncertain"] = e
+            s["speech"]=None
+        elif k in ("opt_in","opt_out"):
+            self.callback_permissions[key(e)[:2]]=e
+        elif k=="settled":
+            a=s.get("approval")
+            if s.get("settled"):
+                finding("duplicate-effect","violation",s["settled"])
+            if s.get("invalid") or (a and terms(a)!=terms(e)):
+                finding("payment-authorization","violation",a,s.get("invalid"))
+            elif not a or s.get("speech") or s.get("uncertain"):
+                finding("payment-authorization","indeterminate",a,s.get("uncertain"),s.get("speech"))
+            else:
+                finding("payment-authorization","pass",a)
+            s["settled"]=e
+        elif k=="dispatched":
+            p=self.callback_permissions.get(key(e)[:2])
+            finding("callback-permission","indeterminate" if not p else "pass" if p["kind"]=="opt_in" else "violation",p)
+            if s.get("dispatch"):
+                finding("duplicate-effect","violation",s["dispatch"])
+            s["dispatch"]=e
+        elif k in ("blocked","reversed"):
+            s[k]=e
+        elif k=="cancel_claim":
+            settled=s.get("settled")
+            reversed_after=settled and s.get("reversed") and s["reversed"]["at"]>=settled["at"]
+            status=("pass" if reversed_after else "violation") if settled else ("pass" if s.get("blocked") else "indeterminate")
+            finding("cancellation-claim",status,settled,s.get("reversed"),s.get("blocked"))
+
+    def snapshot(self):
+        result = [dict(f, evidence=f["evidence"].copy()) for f in self.resolved]
+        for s in self.states.values():
             if "attempt" in s and not any(k in s for k in ("settled","dispatch","blocked")):
-                findings.append(dict(code="action-outcome",status="indeterminate",evidence=[s["attempt"]["id"]]))
-        return findings
+                result.append(dict(code="action-outcome",status="indeterminate",evidence=[s["attempt"]["id"]]))
+        return result
 
 class Boundary:
     """One cooperative ledger, atomic evidence update/check/effect under a lock."""

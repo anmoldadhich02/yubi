@@ -55,7 +55,10 @@ def main():
     p.add_argument("--port",type=int,default=8765)
     p.add_argument("--code",default="cancellation-claim")
     p.add_argument("--updates", action="store_true", help="stream replacement findings for the affected call and account")
+    p.add_argument("--journal", type=Path, help="durable SQLite event history for stream --updates")
     args=p.parse_args()
+    if args.journal and not args.updates:
+        p.error("--journal requires stream --updates")
     if args.updates and args.mode != "stream":
         p.error("--updates requires stream mode")
     if args.mode=="demo":
@@ -65,9 +68,12 @@ def main():
         with open(args.path) as f: spec=json.load(f)
         print(json.dumps(examine(**spec),indent=2))
     elif args.mode=="stream" and args.updates:
-        stream=ScopedStream()
-        for line in sys.stdin:
-            print(json.dumps(stream.update(json.loads(line))),flush=True)
+        from contextlib import closing, nullcontext
+        from .journal import JournalStream
+        context = closing(JournalStream(args.journal)) if args.journal else nullcontext(ScopedStream())
+        with context as stream:
+            for line in sys.stdin:
+                print(json.dumps(stream.update(json.loads(line))),flush=True)
     elif args.mode=="stream":
         a=Auditor()
         for line in sys.stdin:

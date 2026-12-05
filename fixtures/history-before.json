@@ -1,0 +1,78 @@
+{
+  "python": "3.14.5",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "results": [
+    {
+      "events": 100,
+      "layout": "long",
+      "trials_ms": [
+        3.587,
+        3.465,
+        3.561,
+        3.572,
+        3.543
+      ],
+      "median_ms": 3.561
+    },
+    {
+      "events": 1000,
+      "layout": "long",
+      "trials_ms": [
+        309.027,
+        309.836,
+        310.192,
+        309.637,
+        308.481
+      ],
+      "median_ms": 309.637
+    },
+    {
+      "events": 100,
+      "layout": "independent",
+      "trials_ms": [
+        0.457,
+        0.438,
+        0.436,
+        0.437,
+        0.438
+      ],
+      "median_ms": 0.438
+    },
+    {
+      "events": 1000,
+      "layout": "independent",
+      "trials_ms": [
+        4.614,
+        5.616,
+        4.5,
+        4.446,
+        4.448
+      ],
+      "median_ms": 4.5
+    },
+    {
+      "events": 100,
+      "layout": "late",
+      "trials_ms": [
+        3.7,
+        3.691,
+        3.672,
+        3.688,
+        3.678
+      ],
+      "median_ms": 3.688
+    },
+    {
+      "events": 1000,
+      "layout": "late",
+      "trials_ms": [
+        335.96,
+        335.798,
+        335.945,
+        335.716,
+        335.387
+      ],
+      "median_ms": 335.798
+    }
+  ]
+}

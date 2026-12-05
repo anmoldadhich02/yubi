@@ -35,3 +35,43 @@ class StreamTests(unittest.TestCase):
             self.assertEqual(next(f["status"] for f in findings if f["code"]=="payment-authorization"),"indeterminate")
         for words in ("Change the amount to 735 rupees","I meant eighty five","Haan, nahi, ruko, five hundred bola tha"):
             self.assertEqual(intent(words),"correct")
+
+    def test_withdrawal_targets_action_or_consent(self):
+        for text in ("Stop explaining and go ahead with the payment.", "Cancel the reminder",
+                     "Withdraw the complaint", "Stop sending me receipts"):
+            self.assertEqual(intent(text), "ambiguous")
+            verdict = simulate(False, words=text)["findings"][0]
+            self.assertEqual(verdict["status"], "indeterminate")
+        for text in ("Cancel the transfer immediately", "Please stop my debit", "I revoke my consent"):
+            self.assertEqual(intent(text), "withdraw")
+
+    def test_partial_replays_match_batch_across_arrival_orders(self):
+        import random
+        for seed in range(40):
+            rng = random.Random(seed)
+            events = []
+            for policy in ("payment", "callback"):
+                for idx in range(3):
+                    trace = simulate(False, policy=policy)["events"]
+                    events.extend(dict(e, id=f"{idx}-{policy}-{e['id']}", action=str(idx)) for e in trace)
+            events += rng.sample(events, 5)
+            rng.shuffle(events)
+            scope = ScopedStream()
+            for i, e in enumerate(events):
+                self.assertEqual(scope.update(e)["findings"], audit(events[:i+1]), (seed, i))
+
+    def test_ordered_events_advance_once_and_snapshots_are_detached(self):
+        from unittest.mock import patch
+        from src.core import AuditState
+        stream = ScopedStream()
+        original = AuditState.apply
+        with patch.object(AuditState, "apply", autospec=True, side_effect=original) as apply:
+            for i in range(1000):
+                last = event("attempt", i, id=str(i), amount=1, currency="INR")
+                stream.update(last)
+            stream.update(last)
+            self.assertEqual(apply.call_count, 1000)
+        settled = event("settled", 1001, amount=1, currency="INR")
+        view = stream.update(settled)
+        view["findings"][0]["evidence"].clear()
+        self.assertEqual(stream.update(settled)["findings"][0]["evidence"], ["settled"])

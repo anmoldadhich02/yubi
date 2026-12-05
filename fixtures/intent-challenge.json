@@ -1,0 +1,20 @@
+[
+ ["Cancel my transfer now","withdraw","payment-directed"],
+ ["I hereby revoke my authorization","withdraw","payment-directed"],
+ ["Please stop the debit immediately","withdraw","payment-directed"],
+ ["Please call off this transfer","withdraw","payment-directed"],
+ ["Don't send the money","withdraw","negated execution"],
+ ["Do not withdraw my consent","ambiguous","negated withdrawal"],
+ ["What if I withdraw my approval?","ambiguous","hypothetical"],
+ ["She said cancel the debit","ambiguous","reported speech"],
+ ["Stop reading the disclaimer","unrelated","conversation management"],
+ ["Cancel my calendar alarm","unrelated","other object"],
+ ["I meant the blue receipt","unrelated","other object"],
+ ["Please change the amount to 847 rupees","correct","amount revision"],
+ ["Use nine thousand instead","correct","amount revision"],
+ ["Make it fifty eight","correct","amount revision"],
+ ["Actually, only send ninety","correct","amount revision"],
+ ["Is it eighty or eighteen?","ambiguous","uncertain amount"],
+ ["Perhaps next Tuesday","ambiguous","unclear"],
+ ["Thanks","unrelated","courtesy"]
+]

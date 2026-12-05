@@ -27,8 +27,10 @@ make run        # compile, run regression tests, evaluate the external trace and
 make demo       # open http://127.0.0.1:8765 in a browser
 make bench      # 100,000 calls per mode, three repetitions
 make pressure   # 16-call bursts at 1,000 and 10,000 calls/second
-make language   # individually scored raw utterances
+make language   # individually scored development utterances
+python3 -m src.language fixtures/intent-challenge.json # separate targeted language challenge
 make stream-bench # three seeds, CLI through JSON output, 100,000 calls per seed
+python3 -m src.history_bench # ordered, separate-call and 10%-late histories at 100/1,000 events
 make offline    # requires Docker and the base image; evaluate with networking disabled
 ```
 
@@ -51,7 +53,7 @@ python3 -m src.app audit fixtures/reduced.jsonl
 
 For continuous auditing use `python3 -m src.app stream --updates`. Submit one JSON event per line. Each response replaces all findings for its (call, account) pair. Apply empty arrays as replacements too: late evidence can clear an earlier finding. Call and account scope keeps consent for separate callback jobs together. Event IDs remain unique across scopes. The original `stream` command still emits the complete fleet snapshot after every event.
 
-The scoped mode retains all events and replays only the affected call/account on each receipt. For k events in that scope the replay costs O(k log k); memory grows with total events. Long-lived individual calls, restart recovery and retention need checkpointing and durable storage in production. No eviction is implied by a quiet call.
+The scoped stream folds each in-order event into the same policy state used by batch replay. Duplicates do not apply a transition. Late events, including out-of-order ties, rebuild only their call/account in O(k log k) for k retained events. Emitting a replacement still scans its actions and copies its findings. Memory grows with retained history. For auditor restart recovery add `--journal ./audit.db` to `stream --updates`. SQLite commits the validated event before acknowledging it. Restart replays retained rows; redelivery after a lost response returns the current replacement findings. Full-disk history and cold restore time grow with traffic. The reported throughput uses the in-memory mode. The journal covers audit evidence only; production payment effects require their own transactional store. No eviction is implied by a quiet call.
 
 The batch HTTP interface accepts a JSON array at POST /audit. POST /simulate takes optional protected (boolean), arrival and commit (50–200 ms), and words (string). The server binds to loopback. Agents can emit independently observed events through either audit interface. Only trusted collectors should supply caller identity and authoritative tool acknowledgements. There is no remote identity verification.
 
@@ -86,4 +88,6 @@ The pressure test uses an open-loop schedule, 40 bursts of 16 calls and four wor
 The graph reducer tries event deletions and keeps the requested violation plus a same-scope preceding attempt for retained tool outcomes. Output is deletion-minimal for that predicate. The three-event witness consists of an attempt, settlement and spoken cancellation. The callback regression fixture replays a genuine bug discovered during development; tests/test_core.py exercises it through the action boundary.
 
 ## Verification limits
-The local HTTP listener was blocked by the execution sandbox. The tests exercise the real HTTP handler with raw request bytes, including the judge HTML, early/late controls, invalid settings and external audit. Browser rendering and speech playback need a live-browser rehearsal. The GitHub Actions workflow exercises the pinned image with container networking disabled.
+The local HTTP listener was blocked by the execution sandbox. The tests exercise the real HTTP handler with raw request bytes, including the judge HTML, early/late controls, invalid settings and external audit. A separate CI step exercises both live pages using Chrome, including late settlement, the two witnesses and removal of evidence. Audible playback remains dependent on installed browser voices. The GitHub Actions workflow exercises the pinned image with container networking disabled.
+
+**Live defense exercise.** Set clock uncertainty to ±1 ms, then ±2 ms. At ±1 the latest possible correction ties the debit and the declared tie rule applies it first. At ±2 a legal ordering places it after settlement. Explain why removing reversal coverage changes only the cancellation finding. For scaling, compare the five-trial medians in fixtures/history-before.json (candidate b298c15) and history-after.json. These isolate Python stream-state updates and replacement creation, excluding JSON and I/O. Reordered inputs expose the cost that incremental processing still pays.
