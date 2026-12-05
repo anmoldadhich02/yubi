@@ -21,4 +21,6 @@ jobs:
           driver_pid=$!
           trap 'kill "$demo_pid" "$driver_pid" 2>/dev/null || true' EXIT
           curl --retry 10 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:9515/status > /dev/null
-          python3 scripts/check_browser.py
+          google-chrome --version
+          chromedriver --version
+          python3 scripts/check_browser.py || { cat "$RUNNER_TEMP/callproof-driver.log"; exit 1; }

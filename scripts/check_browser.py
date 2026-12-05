@@ -1,6 +1,8 @@
 """Exercise the live judge experience with the runner's Chrome/ChromeDriver."""
 import json
 import time
+import shutil
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 DRIVER = "http://127.0.0.1:9515"
@@ -8,8 +10,11 @@ DRIVER = "http://127.0.0.1:9515"
 def request(method, path, body=None):
     data = None if body is None else json.dumps(body).encode()
     req = Request(DRIVER+path, data=data, method=method, headers={"Content-Type":"application/json"})
-    with urlopen(req,timeout=10) as response:
-        return json.load(response)["value"]
+    try:
+        with urlopen(req,timeout=90) as response:
+            return json.load(response)["value"]
+    except HTTPError as exc:
+        raise RuntimeError(exc.read().decode()) from exc
 
 def until(check):
     end=time.monotonic()+15
@@ -21,7 +26,8 @@ def until(check):
 
 def main():
     capabilities={"alwaysMatch":{"browserName":"chrome","goog:chromeOptions":{
-        "args":["--headless=new","--disable-dev-shm-usage","--no-sandbox"]}}}
+        "binary":shutil.which("google-chrome"),
+        "args":["--headless","--disable-dev-shm-usage","--no-sandbox","--remote-debugging-pipe","--no-first-run"]}}}
     session=request("POST","/session",{"capabilities":capabilities})["sessionId"]
     path="/session/"+session
     def script(js):
